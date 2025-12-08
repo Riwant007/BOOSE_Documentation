@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>RIWANT — Simple Docs</title>
+  <style>
+    :root{--accent:#2b6cb0;--muted:#667085}
+    body{font-family:Inter,Segoe UI,Arial;background:#f6f8fb;color:#0f172a;margin:0}
+    header{background:#fff;border-bottom:1px solid #e6eef8;padding:18px 24px;display:flex;align-items:center;gap:16px}
+    .logo{font-weight:700;color:var(--accent)}
+    .container{display:grid;grid-template-columns:260px 1fr;gap:18px;padding:18px}
+    nav{background:#fff;border-radius:10px;padding:12px;height:calc(100vh - 120px);overflow:auto}
+    main{background:#fff;border-radius:10px;padding:18px;min-height:80vh}
+    .search{display:flex;margin-bottom:10px}
+    .search input{flex:1;padding:8px;border:1px solid #e6eef8;border-radius:8px}
+    .card{border-left:4px solid var(--accent);padding:12px;margin-bottom:12px;border-radius:8px}
+    .small{color:var(--muted);font-size:13px}
+    a.item{display:block;padding:8px;border-radius:8px;color:inherit;text-decoration:none}
+    a.item:hover{background:#f1f8ff}
+    pre{background:#0b1220;color:#dfe8ff;padding:12px;border-radius:8px;overflow:auto}
+    footer{padding:12px;color:var(--muted);font-size:13px;text-align:center}
+    .meta{font-size:13px;color:var(--muted);margin-top:6px}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">RIWANT — Simple docs</div>
+    <div class="small">Generated from uploaded XML API docs</div>
+  </header>
+  <div class="container">
+    <nav>
+      <div class="search"><input id="filter" placeholder="Filter classes / members..." oninput="filterList()" /></div>
+      <div id="toc"></div>
+    </nav>
+    <main>
+      <div id="content">
+        <h1>Welcome</h1>
+        <p class="small">This lightweight single-file documentation site was generated from the supplied XML documentation files. Use the navigation on the left to explore classes and members. Click any item to show details.</p>
+      </div>
+    </main>
+  </div>
+  <footer>Source: documentation extracted from uploaded XML files.</footer>
+
+  <script>
+    // ===== sample data extracted from the uploaded XML doc files =====
+    // The generation script that produced this HTML extracted types and members
+    // into this JavaScript object so the site works offline.
+    const docs = {
+      "Riwant_UnitTesting": {
+        title: "Riwant_UnitTesting",
+        members: [
+          {id: "T:CommandDrawToTests", title: "CommandDrawToTests", summary: "Comprehensive unit tests for the CommandDrawTo class. Verifies parameter validation, cursor movement, and actual line drawing on the canvas. Uses real AppCanvas and Bitmap pixel inspection — no mocking."},
+          {id: "M:CommandDrawToTests.Setup", title: "CommandDrawToTests.Setup", summary: "Initializes test fixtures before each test method. Creates a real in-memory PictureBox, canvas, stored program, and CommandDrawTo instance. Starts drawing from position (100,100) with a black pen."},
+          {id: "M:CommandDrawToTests.Set_SingleParameter_ThrowsCommandException", title: "Set_SingleParameter_ThrowsCommandException", summary: "Verifies that passing only one parameter to 'drawto' throws a CommandException."},
+          {id: "M:CommandDrawToTests.Execute_ValidDrawTo_MovesCursorAndDrawsLine", title: "Execute_ValidDrawTo_MovesCursorAndDrawsLine", summary: "Tests a valid 'drawto' command with comma-separated coordinates and verifies the cursor movement and line drawing by sampling pixels."},
+          {id: "T:CommandMoveToTests", title: "CommandMoveToTests", summary: "Unit tests for the CommandMoveTo class. Verifies correct parameter validation and successful cursor movement without drawing."},
+          {id: "T:CommandPenTests", title: "CommandPenTests", summary: "Comprehensive unit tests for the CommandPen class. Verifies correct RGB color parsing, successful color changes, and actual drawing in the new color."},
+          {id: "T:ShapeDrawingTests", title: "ShapeDrawingTests", summary: "Integration-style unit tests for shape-drawing commands: Circle, Rect, and Tri. Verifies each command correctly renders visible shapes by inspecting pixel output."}
+        ]
+      },
+      "Riwant_77466863": {
+        title: "Riwant_77466863",
+        members: [
+          {id: "T:AppCanvas", title: "AppCanvas", summary: "Implements the ICanvas interface to provide drawing capabilities on a PictureBox. Supports DryRun mode for validation without drawing."},
+          {id: "P:AppCanvas.DryRun", title: "AppCanvas.DryRun", summary: "DryRun mode - when true, commands are validated but not drawn."},
+          {id: "M:AppCanvas.DrawTo", title: "AppCanvas.DrawTo", summary: "Draws a line from the current position to the specified position and updates the cursor."},
+          {id: "M:AppCanvas.Circle", title: "AppCanvas.Circle", summary: "Draws a circle centered at the current position; supports filled/outline modes."},
+          {id: "T:Form1", title: "Form1", summary: "Main form for the BOOSE Graphics IDE Application. Allows users to create, load, run, and save BOOSE drawing programs. Developed by Riwant - Student ID: 77466863"},
+          {id: "M:Form1.ExecuteFullProgram", title: "Form1.ExecuteFullProgram", summary: "Executes the full multi-line program from MultiText textbox. Supports drawing commands and BOOSE structured programs."},
+          {id: "T:RiwantCommandFactory", title: "RiwantCommandFactory", summary: "Factory class for creating RIWANT-specific command instances. Extends the BOOSE CommandFactory to provide custom command implementations."}
+        ]
+      }
+    };
+
+    // build table of contents
+    const toc = document.getElementById('toc');
+    Object.keys(docs).forEach(ns=>{
+      const h = document.createElement('div');
+      h.className='meta';
+      h.textContent = docs[ns].title;
+      toc.appendChild(h);
+      docs[ns].members.forEach(m=>{
+        const a = document.createElement('a');
+        a.href='#'; a.className='item'; a.textContent=m.title; a.dataset.ns=ns; a.dataset.id=m.id;
+        a.onclick = (e)=>{ e.preventDefault(); showMember(ns,m); };
+        toc.appendChild(a);
+      })
+    });
+
+    function showMember(ns,m){
+      const content = document.getElementById('content');
+      content.innerHTML = `
+        <div class="card">
+          <h2>${escapeHtml(m.title)}</h2>
+          <div class="small">Namespace: ${escapeHtml(ns)}</div>
+          <p class="meta">${escapeHtml(m.summary)}</p>
+        </div>
+        <h3>Raw XML snippet</h3>
+        <pre>${escapeHtml('<member name="'+m.id+'">\n  <summary>\n    '+m.summary+'\n  </summary>\n</member>')}</pre>
+      `;
+    }
+
+    function filterList(){
+      const q = document.getElementById('filter').value.toLowerCase();
+      document.querySelectorAll('a.item').forEach(a=>{
+        const ok = a.textContent.toLowerCase().includes(q) || a.dataset.id.toLowerCase().includes(q) || a.dataset.ns.toLowerCase().includes(q);
+        a.style.display = ok? 'block' : 'none';
+      });
+    }
+
+    function escapeHtml(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  </script>
+</body>
+</html>
